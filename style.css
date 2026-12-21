@@ -1,0 +1,37 @@
+*{box-sizing:border-box}
+body{margin:0;background:#07090c;color:#f2f4f7;font:15px/1.65 monospace;--cyan:#22c7c7}
+main{min-height:100svh;display:flex;align-items:center;justify-content:center;gap:clamp(28px,7vw,120px);padding:16px}
+section{width:min(36vw,365px)}
+small,b,em,summary{color:var(--cyan);font-style:normal}
+h1{font:1000 clamp(36px,5vw,61px)/.9 Arial,sans-serif;letter-spacing:-.06em;margin:18px 0}
+em{font-size:.86em}
+.bars{height:5px;background:linear-gradient(90deg,#c9c9c9 14%,#d8c21a 14% 28%,#22c7c7 28% 42%,#2dbd4f 42% 57%,#c53fc5 57% 71%,#d23a3a 71% 85%,#3347d6 85%)}
+summary,h2{cursor:pointer;text-transform:uppercase;letter-spacing:.12em;font:bold 12px monospace;margin:22px 0 10px}
+h2{cursor:auto}
+p{color:#aeb6c2;margin:0}
+#life{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px}
+i{display:inline-block;width:12px;height:8px;margin-right:4px}
+article{width:min(100%,460px,calc((100svh - 150px)*.6667));border:1px solid #33404e;background:#0d1117;box-shadow:0 12px 80px #12355340;user-select:none}
+header,footer{display:flex;align-items:center;gap:6px;padding:6px}
+strong{padding-left:8px;font-size:19px}
+#best{margin-left:auto;color:#aeb6c2;font-size:12px;margin-right:8px}
+.screen{position:relative}
+canvas{width:100%;display:block}
+button{color:inherit;font:bold 16px monospace;background:#141e29;border:1px solid #314153;padding:9px;cursor:pointer;touch-action:none}
+button:disabled{opacity:.46;cursor:default}
+button:enabled:active,button:enabled:hover{border-color:var(--cyan);color:var(--cyan)}
+footer button{flex:1;min-width:0;padding:7px 0;height:54px}
+button small{display:block;font-size:10px;margin-top:4px}
+#overlay{position:absolute;top:45%;width:100%;text-align:center;text-shadow:0 2px 4px black;font-weight:bold}
+#message:not(:empty){background:#07090cf2;margin:auto;width:fit-content;padding:8px 14px}
+#start{background:var(--cyan);color:#07090c;border:2px solid #98ffff;padding:13px 24px;box-shadow:0 5px #096169}
+#start:hover{background:white;color:#07090c}
+@media(max-width:760px),(max-height:600px){
+main{flex-direction:column;justify-content:flex-start;gap:10px;padding:6px}
+section{width:min(100%,460px)}
+section>small,.bars,br:first-child:is(h1 br){display:none}
+h1{float:left;font:bold 18px monospace;letter-spacing:-1px;margin:0}
+em{margin-left:6px;font-size:inherit}
+summary{text-align:right;margin:4px 0 10px}
+article{width:min(100%,460px,max(265px,calc((100svh - 164px)*.6667)))}
+}
