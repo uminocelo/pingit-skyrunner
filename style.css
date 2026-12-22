@@ -35,3 +35,11 @@ em{margin-left:6px;font-size:inherit}
 summary{text-align:right;margin:4px 0 10px}
 article{width:min(100%,460px,max(265px,calc((100svh - 164px)*.6667)))}
 }
+#route:not([hidden]){display:block;margin:16px auto;background:#171937;color:#ffe29b;border-color:#e7b36d;border-radius:5px}
+#stop{position:absolute;top:50%;transform:translateY(-50%);left:5%;width:90%;padding:6%;border:1px solid #8beee1;border-radius:12px;background:#101533f7;text-align:center;box-shadow:0 14px 40px #06091899}
+#stop h2{font-size:26px;color:#fff;margin:10px 0;letter-spacing:0}
+#stop p{color:#eeeaff;font-size:15px;margin:12px 0 18px}
+#stop small{color:#ffdc95;letter-spacing:1px}
+#answers{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#answers button{min-height:44px;background:#252951;border-radius:6px;color:#a3fff3;padding:8px 10px}
+#source:not([hidden]){display:block;margin-top:18px;color:#b5c8f8;font-size:12px}

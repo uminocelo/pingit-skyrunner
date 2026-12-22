@@ -16,6 +16,7 @@ function change(next){
   keys.clear()
   touches.clear()
   mode=next
+  $('#route').hidden=!itinerary||!['over','ready'].includes(next)
   if(next==='over'){
     best=Math.max(best,score())
     try{localStorage[bestKey]=best}catch{}
@@ -27,7 +28,7 @@ function change(next){
   if(next==='play' && compact.matches) $('details').open=false
 }
 function start(){
-  if(mode==='over'){state=createGame();until=0}
+  if(mode==='over')resetClimb()
   change('play')
   $('#start').blur()
 }
@@ -48,6 +49,7 @@ for(const b of document.querySelectorAll('[data-dir]')){
   b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>touches.delete(e.pointerId)
 }
 addEventListener('keydown',e=>{
+  if(mode==='stop')return
   if(e.metaKey||e.ctrlKey||e.altKey)return
   const k=e.code
   if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(k)){
@@ -55,7 +57,7 @@ addEventListener('keydown',e=>{
     keys.add(k)
   }
   if(e.repeat)return
-  if(k==='Space'){
+  if(k==='Space' && e.target!==$('#route')){
     e.preventDefault()
     if(mode!=='play')start()
   }
@@ -101,10 +103,11 @@ function background(camera){
   }
   ctx.globalAlpha=1
   // A striped, slowly orbiting pixel planet.
+  const retro=trip&&itinerary[trip.answers.length]?.scenery==='1980s'
   const cy=90+40*Math.sin(camera/800)
   for(let i=-10;i<=10;i++){
     const r=4*Math.round(Math.sqrt(105-i*i))
-    rect(320-r,cy+4*i,2*r,4,i<0?'#494180':'#35346a')
+    rect(320-r,cy+4*i,2*r,4,retro?(i<0?'#ffa774':'#da5890'):(i<0?'#494180':'#35346a'))
   }
   for(let i=0;i<18;i++)rect(251+i*8,cy+22-i*3,9,5,'#71669d')
   for(let i=0;i<12;i++){
@@ -142,6 +145,16 @@ function island(p,y){
     label(icon[p.item],p.x,b+6,tint,18)
   }
 }
+let costume
+if(window.pingitProfile)window.setPinmon=appearance=>{
+  if(appearance.version!==1)return
+  echo=appearance.echo||0
+  ripple=appearance.ripple||0
+  if(costume?.image.src===appearance.image)return
+  const image=new Image()
+  image.src=appearance.image
+  costume={image,feet:appearance.feet}
+}
 function player(x,y){
   if(state.flight||state.dash||state.v>650){
     for(let i=0;i<9;i++)rect(x-9+i%3*7,y+i*6,5,7,palette[i%7])
@@ -149,6 +162,12 @@ function player(x,y){
   ctx.save()
   ctx.translate(Math.round(x),Math.round(y))
   ctx.rotate(direction()*.1)
+  if(costume?.image.naturalWidth){
+    ctx.imageSmoothingEnabled=false
+    ctx.drawImage(costume.image,-24,-costume.feet,48,48)
+    ctx.restore()
+    return
+  }
   ctx.scale(1.2,1.2)
   ctx.translate(-16,-24)
   ctx.fillStyle='#22c7c7'
@@ -164,8 +183,14 @@ function draw(){
   const screen=y=>524+camera-y
   background(camera)
   for(const p of state.islands) island(p,screen(p.y))
+  drawEffects(screen)
   for(const offset of [-400,0,400])player(state.x+offset,screen(state.y))
-  if(clock<until)label(notice,200,32,'#ffdf63')
+  if(mode==='play' && trip && trip.answers.length<itinerary.length){
+    const stop=itinerary[trip.answers.length]
+    rect(34,45,332,30,'#0a112de8')
+    label((trip.answers.length+1)+'/3 · '+stop.name+' · Land higher',200,65,'#fff1b5',15)
+  }
+  if(mode!=='stop' && clock<until)label(notice,200,32,'#ffdf63')
   if(state.speed)label('» '+Math.ceil(state.speed*dt)+'s',34,32)
   if(state.flight)label('♢ '+(state.flight*dt).toFixed(1)+'s',355,32)
   $('#score').textContent=score()+' m'
@@ -185,9 +210,115 @@ function frame(time){
       tick(state,direction())
       if(state.hit>=0 && state.hit!==null){notice=names[state.hit];until=clock+1}
       if(state.dead)change('over')
+      else trackClimb()
     }
   }
   draw()
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
+
+// The route observes completed physics steps. Its puzzles stop the simulation.
+let itinerary,award,trip,echo=0,ripple=0,landing
+const trail=[]
+if(window.pingitProfile)window.setRoute=(stops,save)=>{
+  itinerary=stops
+  award=save
+  $('#route').hidden=!['ready','over'].includes(mode)
+}
+function resetClimb(){
+  state=createGame()
+  until=0
+  trip=null
+  landing=null
+  trail.length=0
+}
+$('#route').onclick=()=>{
+  if(mode==='over')resetClimb()
+  trip={answers:[],highest:0}
+  $('#route').blur()
+  start()
+}
+function trackClimb(){
+  if(echo){
+    trail.push({x:state.x,y:state.y})
+    if(trail.length>24)trail.shift()
+  }
+  if(state.hit===null)return
+  landing={x:state.x,y:state.y,time:clock}
+  if(!trip||state.y<=trip.highest||trip.answers.length===itinerary.length)return
+  trip.highest=state.y
+  change('stop')
+  $('#overlay').hidden=true
+  $('#stop').hidden=false
+  const index=trip.answers.length,stop=itinerary[index]
+  $('#stamp').textContent='THREE SKIES  /  0'+(index+1)+'  ·  '+stop.scenery
+  $('#stop-name').textContent=stop.name
+  $('#task').textContent=stop.challenge.prompt
+  $('#source').href=stop.source
+  $('#source').hidden=false
+  // Use a fixed permutation, keeping random island generation independent.
+  const choices=[2,0,1].map(i=>itinerary[i].challenge.answers[0])
+  $('#answers').replaceChildren(...choices.map(value=>choice(value,()=>{
+    if(!stop.challenge.answers.includes(value)){
+      $('#task').textContent='Try again. '+stop.challenge.prompt
+      return
+    }
+    trip.answers.push(value)
+    if(trip.answers.length===itinerary.length)finishTrip()
+    else resumeClimb()
+  })))
+  $('#answers button').focus()
+}
+function choice(text,action){
+  const button=document.createElement('button')
+  button.textContent=text
+  button.onclick=action
+  return button
+}
+function resumeClimb(){
+  $('#stop').hidden=true
+  start()
+}
+async function finishTrip(){
+  $('#stamp').textContent='THREE SKIES  /  03 OF 03'
+  $('#source').hidden=true
+  $('#stop-name').textContent='Route complete'
+  $('#task').textContent='Saving postcard…'
+  const resume=choice('Keep climbing',resumeClimb)
+  $('#answers').replaceChildren()
+  try{
+    const repeat=await award(trip.answers)
+    $('#task').textContent=repeat?'Postcard already collected.':'Postcard collected! Find it at home in Records → Postcards.'
+    $('#answers').append(resume)
+  }catch{
+    $('#task').textContent='Could not save your postcard. Retry before leaving.'
+    $('#answers').append(choice('Retry save',finishTrip),resume)
+  }
+  $('#answers button').focus()
+}
+function drawEffects(screen){
+  ctx.save()
+  if(echo&&costume?.image.naturalWidth){
+    ctx.imageSmoothingEnabled=false
+    for(const age of [24,12]){
+      const point=trail.at(-age)
+      if(!point)continue
+      ctx.globalAlpha=Math.sqrt(echo)*(age===24?.42:.72)
+      for(const offset of [-400,0,400])ctx.drawImage(costume.image,point.x+offset-24,screen(point.y)-costume.feet,48,48)
+    }
+  }
+  if(ripple&&landing){
+    ctx.lineWidth=2
+    ctx.strokeStyle='#83fff0'
+    for(const delay of [0,.16]){
+      const t=(clock-landing.time-delay)/.55
+      if(t<0||t>=1)continue
+      ctx.globalAlpha=Math.sqrt(ripple)*(1-t)
+      ctx.beginPath()
+      ctx.ellipse(landing.x,screen(landing.y),12+60*t,3+11*t,0,0,2*Math.PI)
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
+}
