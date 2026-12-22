@@ -1,4 +1,4 @@
-// World units increase upward. Pingo's y is the bottom of his feet.
+// World units increase upward. pinmon's y is the bottom of his feet.
 const palette = ['#c9c9c9','#22c7c7','#3347d6','#2dbd4f','#d8c21a','#c53fc5','#d23a3a']
 const lifetime = [8,6,5,4,3,2,1]
 const height = 132, gravity = 1320, dt = 1/120

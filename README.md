@@ -1,10 +1,10 @@
-# Pingo Skyrunner
+# Pingit Skyrunner
 
 Open index.html directly in a modern browser. No install, network or build required.
 Run node test.js to check physics.
 
 Space starts, resumes or retries. P or Escape pauses. Hold A/D, left/right arrows
-or the on-screen arrows to steer. Cross either edge to wrap. Pingo bounces
+or the on-screen arrows to steer. Cross either edge to wrap. pinmon bounces
 automatically. Keep climbing before the camera leaves you behind.
 
 Land on an island to collect its item and start its timer. The white bar
@@ -17,6 +17,6 @@ inventory buttons. Flight and dash lock other items until finished.
 
 Gold pickups activate on landing. Snow freezes the island and stops its
 countdown permanently. Chevrons increase steering speed for six seconds.
-A star launches Pingo five normal jump heights.
+A star launches pinmon five normal jump heights.
 
 Best height is stored locally when the browser allows it.
