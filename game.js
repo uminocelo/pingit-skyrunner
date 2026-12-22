@@ -9,7 +9,8 @@ const compact=matchMedia('(max-width:760px),(max-height:600px)')
 $('details').open=!compact.matches
 $('#life').innerHTML=palette.map((color,i)=>'<span><i style="background:'+color+'"></i>'+lifetime[i]+'s</span>').join('')
 let state=createGame(), mode='ready', best=0, clock=0, elapsed=0, previous=0, notice='', until=0
-try{best=Number(localStorage.pingoBest)||0}catch{}
+const bestKey=window.pingitProfile?"pingoBest:"+window.pingitProfile.saveKey:"pingoBest"
+try{best=Number(localStorage[bestKey])||0}catch{}
 const score=()=>Math.floor(state.top/10)
 function change(next){
   keys.clear()
@@ -17,7 +18,7 @@ function change(next){
   mode=next
   if(next==='over'){
     best=Math.max(best,score())
-    try{localStorage.pingoBest=best}catch{}
+    try{localStorage[bestKey]=best}catch{}
   }
   $('#overlay').hidden=next==='play'
   $('#message').textContent=next==='over'?'Climb ended · '+score()+' m':next==='paused'?'Paused':''
