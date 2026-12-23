@@ -43,3 +43,8 @@ article{width:min(100%,460px,max(265px,calc((100svh - 164px)*.6667)))}
 #answers{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 #answers button{min-height:44px;background:#252951;border-radius:6px;color:#a3fff3;padding:8px 10px}
 #source:not([hidden]){display:block;margin-top:18px;color:#b5c8f8;font-size:12px}
+.pad-hint{display:none}
+.pad .pad-hint{display:revert}
+kbd{font:inherit;color:#ffdf63}
+.pad p.pad-hint{margin-top:12px}
+.pad button:focus{outline:3px solid #ffdf63;outline-offset:2px}
