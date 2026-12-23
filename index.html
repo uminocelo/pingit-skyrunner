@@ -12,6 +12,7 @@
 <details open>
 <summary>Field guide</summary>
 <p>pinmon jumps automatically. Steer with <b>A / D</b> or <b>← / →</b>. Cross a screen edge to wrap around. Press <b>P</b> to pause.</p>
+<p class="pad-hint">Controller: steer with the stick or <b>✚</b>. <b>X</b> double jump, <b>Y</b> fly, <b>RB</b> dash, <b>Start</b> pause.</p>
 <h2>Island life · after landing</h2>
 <div id="life"></div>
 <h2>Collect on landing · store</h2>
@@ -25,7 +26,7 @@
 <div class="screen">
 <canvas width="800" height="1200" aria-label="pinmon climbing floating islands"></canvas>
 <div id="overlay"><div id="message"></div><button id="start">Start climb ▸</button>
-<button id="route" hidden>✦ Three skies · 3 stops</button></div>
+<button id="route" hidden>✦ Three skies · 3 stops</button><p class="pad-hint" id="pad-keys"></p></div>
 <div id="stop" hidden role="group" aria-labelledby="stop-name">
 <small id="stamp"></small><h2 id="stop-name"></h2>
 <p id="task" aria-live="polite"></p>
@@ -34,13 +35,14 @@
 </div>
 <footer>
 <button data-dir="-1" aria-label="Move left">◀</button>
-<button data-item="0">⇈ <span>0</span><small>2×</small></button>
-<button data-item="1">♢ <span>0</span><small>FLY</small></button>
-<button data-item="2">↑ <span>0</span><small>DASH</small></button>
+<button data-item="0">⇈ <span>0</span><small>2×<kbd class="pad-hint"> X</kbd></small></button>
+<button data-item="1">♢ <span>0</span><small>FLY<kbd class="pad-hint"> Y</kbd></small></button>
+<button data-item="2">↑ <span>0</span><small>DASH<kbd class="pad-hint"> RB</kbd></small></button>
 <button data-dir="1" aria-label="Move right">▶</button>
 </footer>
 </article>
 </main>
 <script src="physics.js"></script>
+<script src="gamepad.js"></script>
 <script src="game.js"></script>
 </html>

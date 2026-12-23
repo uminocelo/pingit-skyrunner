@@ -11,6 +11,9 @@ Land on an island to collect its item and start its timer. The white bar
 shows remaining life. Gray lasts 8 seconds, cyan 6, blue 5, green 4,
 yellow 3, magenta 2 and red 1. The starting island is already counting down.
 
+Controllers work too. Steer with the stick or D-pad, press A to start,
+X, Y or RB for stored items and Start to pause.
+
 Cyan pickups stack. Press 1 for an immediate double-height jump, 2 for
 three seconds of flight, 3 for a rapid upward dash. You can also tap the
 inventory buttons. Flight and dash lock other items until finished.

@@ -71,7 +71,7 @@ addEventListener('keyup',e=>keys.delete(e.code))
 addEventListener('blur',()=>{if(mode==='play')change('paused')})
 function direction(){
   const t=[...touches.values()]
-  return Number(keys.has('KeyD')||keys.has('ArrowRight')||t.includes(1))-
+  return steering||Number(keys.has('KeyD')||keys.has('ArrowRight')||t.includes(1))-
     Number(keys.has('KeyA')||keys.has('ArrowLeft')||t.includes(-1))
 }
 if(location.search.includes('test'))window.__controlsTest={
@@ -200,7 +200,39 @@ function draw(){
     b.querySelector('span').textContent=state.bag[i]
   })
 }
+// When hosted, the hub's window already has access to the controller.
+// Reading it there lets the launch press be ignored until it is released.
+const hosted=!!window.pingitProfile
+const pads=(hosted?parent:window).navigator
+const controller=createPad(!hosted)
+let steering=0, activePad=null
+$('#pad-keys').textContent='Ⓐ Select'+(hosted?' · Ⓑ Home':'')
+function readPad(now){
+  if(!pads.getGamepads)return
+  const {pad,lost,x,y,steer,press}=controller.poll(pads.getGamepads(),now)
+  document.body.classList.toggle('pad',!!pad)
+  steering=steer
+  activePad=pad
+  if(lost&&mode==='play')return change('paused')
+  if(!pad)return
+  if(mode==='play'){
+    if(press.start)return change('paused')
+    ;['x','y','rb'].forEach((name,i)=>{if(press[name])activate(i)})
+    return
+  }
+  if(press.b&&hosted&&mode!=='stop'){
+    parent.location.hash=''
+    return
+  }
+  // Paused, ready and finished screens list actions down, puzzles across.
+  const choices=[...document.querySelectorAll(mode==='stop'?'#answers button':'#start,#route')].filter(b=>!b.hidden)
+  const at=choices.indexOf(document.activeElement)
+  if(press.start&&mode==='paused')start()
+  else if(press.a)(choices[at]??choices[0])?.click()
+  else if((x||y)&&choices.length)choices[at<0?0:(at+(x||y)+choices.length)%choices.length].focus()
+}
 function frame(time){
+  readPad(time)
   elapsed+=Math.min((time-previous)/1000,.1)
   previous=time
   while(elapsed>=dt){
@@ -208,7 +240,7 @@ function frame(time){
     if(mode==='play'){
       clock+=dt
       tick(state,direction())
-      if(state.hit>=0 && state.hit!==null){notice=names[state.hit];until=clock+1}
+      if(state.hit>=0 && state.hit!==null){notice=names[state.hit];until=clock+1;rumble(activePad,90,.5)}
       if(state.dead)change('over')
       else trackClimb()
     }
@@ -249,6 +281,7 @@ function trackClimb(){
   if(!trip||state.y<=trip.highest||trip.answers.length===itinerary.length)return
   trip.highest=state.y
   change('stop')
+  controller.reset()
   $('#overlay').hidden=true
   $('#stop').hidden=false
   const index=trip.answers.length,stop=itinerary[index]
