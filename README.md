@@ -27,4 +27,6 @@ Best height is stored locally when the browser allows it.
 When launched from Pingit, the hub supplies pinmon's appearance and a list of
 language routes. Pick one, land on successively higher islands and match each
 language to collect a postcard. Echoes and landing ripples are visual effects only.
+Pingit also counts Sparks. Lighting one starts a climb with a golden trail and
+raises pinmon's level. It never helps the score, and normal climbs stay free.
 Standalone play retains the original sprite and local record.
