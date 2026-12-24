@@ -16,7 +16,7 @@ function change(next){
   keys.clear()
   touches.clear()
   mode=next
-  $('#route').hidden=!itinerary||!['over','ready'].includes(next)
+  $('#route').hidden=!routes||!['over','ready'].includes(next)
   if(next==='over'){
     best=Math.max(best,score())
     try{localStorage[bestKey]=best}catch{}
@@ -93,6 +93,15 @@ function label(text,x,y,color='#fff',size=14){
   ctx.textAlign='center'
   ctx.fillText(text,Math.round(x),Math.round(y))
 }
+// The planet takes on the decade of the next language.
+const skies={
+  '1960s':['#e6b566','#a5673f'],
+  '1970s':['#e0884e','#8a4a2f'],
+  '1980s':['#ffa774','#da5890'],
+  '1990s':['#58b8b0','#2f6f8f'],
+  '2000s':['#7fa6ff','#4a5fc0'],
+  '2010s':['#b48cff','#6a48b8']
+}
 function background(camera){
   rect(0,0,400,600,sky)
   for(const [x,y,z] of stars){
@@ -103,11 +112,11 @@ function background(camera){
   }
   ctx.globalAlpha=1
   // A striped, slowly orbiting pixel planet.
-  const retro=trip&&itinerary[trip.answers.length]?.scenery==='1980s'
+  const [day,night]=skies[trip?.route.stops[trip.answers.length]?.scenery]??['#494180','#35346a']
   const cy=90+40*Math.sin(camera/800)
   for(let i=-10;i<=10;i++){
     const r=4*Math.round(Math.sqrt(105-i*i))
-    rect(320-r,cy+4*i,2*r,4,retro?(i<0?'#ffa774':'#da5890'):(i<0?'#494180':'#35346a'))
+    rect(320-r,cy+4*i,2*r,4,i<0?day:night)
   }
   for(let i=0;i<18;i++)rect(251+i*8,cy+22-i*3,9,5,'#71669d')
   for(let i=0;i<12;i++){
@@ -185,10 +194,10 @@ function draw(){
   for(const p of state.islands) island(p,screen(p.y))
   drawEffects(screen)
   for(const offset of [-400,0,400])player(state.x+offset,screen(state.y))
-  if(mode==='play' && trip && trip.answers.length<itinerary.length){
-    const stop=itinerary[trip.answers.length]
+  if(mode==='play' && trip && trip.answers.length<trip.route.stops.length){
+    const stop=trip.route.stops[trip.answers.length]
     rect(34,45,332,30,'#0a112de8')
-    label((trip.answers.length+1)+'/3 · '+stop.name+' · Land higher',200,65,'#fff1b5',15)
+    label((trip.answers.length+1)+'/'+trip.route.stops.length+' · '+stop.name+' · Land higher',200,65,'#fff1b5',15)
   }
   if(mode!=='stop' && clock<until)label(notice,200,32,'#ffdf63')
   if(state.speed)label('» '+Math.ceil(state.speed*dt)+'s',34,32)
@@ -220,6 +229,7 @@ function readPad(now){
     ;['x','y','rb'].forEach((name,i)=>{if(press[name])activate(i)})
     return
   }
+  if(press.b&&closePicker)return closePicker()
   if(press.b&&hosted&&mode!=='stop'){
     parent.location.hash=''
     return
@@ -251,10 +261,10 @@ function frame(time){
 requestAnimationFrame(frame)
 
 // The route observes completed physics steps. Its puzzles stop the simulation.
-let itinerary,award,trip,echo=0,ripple=0,landing
+let routes,award,trip,closePicker,echo=0,ripple=0,landing
 const trail=[]
-if(window.pingitProfile)window.setRoute=(stops,save)=>{
-  itinerary=stops
+if(window.pingitProfile)window.setRoutes=(available,save)=>{
+  routes=available
   award=save
   $('#route').hidden=!['ready','over'].includes(mode)
 }
@@ -266,11 +276,57 @@ function resetClimb(){
   trail.length=0
 }
 $('#route').onclick=()=>{
-  if(mode==='over')resetClimb()
-  trip={answers:[],highest:0}
-  $('#route').blur()
-  start()
+  const previous=mode
+  change('stop')
+  controller.reset()
+  $('#overlay').hidden=true
+  $('#stop').classList.add('picking')
+  $('#stop').hidden=false
+  $('#stamp').textContent='LANGUAGE ROUTES'
+  $('#stop-name').textContent='Choose a route'
+  $('#task').textContent='Solve three islands to collect a postcard.'
+  $('#source').hidden=true
+  function close(){
+    closePicker=null
+    $('#stop').hidden=true
+    $('#stop').classList.remove('picking')
+  }
+  closePicker=()=>{
+    close()
+    change(previous)
+    $('#route').focus()
+  }
+  $('#answers').replaceChildren(...routes.map(route=>{
+    const button=choice(route.name,()=>{
+      close()
+      if(previous==='over')resetClimb()
+      trip={route,answers:[],highest:0}
+      start()
+    })
+    const path=document.createElement('small')
+    path.textContent=route.stops.map(stop=>stop.name).join(' → ')
+    button.append(path)
+    if(route.collected){
+      const mark=document.createElement('span')
+      mark.textContent='✦ Collected'
+      button.insertBefore(mark,path)
+    }
+    return button
+  }),choice('Back',()=>closePicker()))
+  $('#answers button').focus()
 }
+addEventListener('keydown',e=>{
+  if(!closePicker)return
+  const step={ArrowUp:-1,ArrowDown:1}[e.key]
+  if(e.key==='Escape'){
+    e.preventDefault()
+    closePicker()
+  }else if(step){
+    e.preventDefault()
+    const items=[...document.querySelectorAll('#answers button')]
+    items[(items.indexOf(document.activeElement)+step+items.length)%items.length].focus()
+  }
+})
 function trackClimb(){
   if(echo){
     trail.push({x:state.x,y:state.y})
@@ -278,27 +334,27 @@ function trackClimb(){
   }
   if(state.hit===null)return
   landing={x:state.x,y:state.y,time:clock}
-  if(!trip||state.y<=trip.highest||trip.answers.length===itinerary.length)return
+  if(!trip||state.y<=trip.highest||trip.answers.length===trip.route.stops.length)return
   trip.highest=state.y
   change('stop')
   controller.reset()
   $('#overlay').hidden=true
   $('#stop').hidden=false
-  const index=trip.answers.length,stop=itinerary[index]
-  $('#stamp').textContent='THREE SKIES  /  0'+(index+1)+'  ·  '+stop.scenery
+  const {stops,name}=trip.route,index=trip.answers.length,stop=stops[index]
+  $('#stamp').textContent=name.toUpperCase()+'  /  0'+(index+1)+'  ·  '+stop.scenery
   $('#stop-name').textContent=stop.name
   $('#task').textContent=stop.challenge.prompt
   $('#source').href=stop.source
   $('#source').hidden=false
   // Use a fixed permutation, keeping random island generation independent.
-  const choices=[2,0,1].map(i=>itinerary[i].challenge.answers[0])
+  const choices=stops.map((_,i)=>stops[(i+2)%stops.length].challenge.answers[0])
   $('#answers').replaceChildren(...choices.map(value=>choice(value,()=>{
     if(!stop.challenge.answers.includes(value)){
       $('#task').textContent='Try again. '+stop.challenge.prompt
       return
     }
     trip.answers.push(value)
-    if(trip.answers.length===itinerary.length)finishTrip()
+    if(trip.answers.length===stops.length)finishTrip()
     else resumeClimb()
   })))
   $('#answers button').focus()
@@ -314,14 +370,15 @@ function resumeClimb(){
   start()
 }
 async function finishTrip(){
-  $('#stamp').textContent='THREE SKIES  /  03 OF 03'
+  $('#stamp').textContent=trip.route.name.toUpperCase()+'  /  COMPLETE'
   $('#source').hidden=true
   $('#stop-name').textContent='Route complete'
   $('#task').textContent='Saving postcard…'
   const resume=choice('Keep climbing',resumeClimb)
   $('#answers').replaceChildren()
   try{
-    const repeat=await award(trip.answers)
+    const repeat=await award(trip.route.id,trip.answers)
+    trip.route.collected=true
     $('#task').textContent=repeat?'Postcard already collected.':'Postcard collected! Find it at home in Records → Postcards.'
     $('#answers').append(resume)
   }catch{

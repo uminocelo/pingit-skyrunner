@@ -24,7 +24,7 @@ A star launches pinmon five normal jump heights.
 
 Best height is stored locally when the browser allows it.
 
-When launched from Pingit, the hub supplies pinmon's appearance and an optional
-Three skies route. Land on successively higher islands and match file extensions
-to collect a postcard. Echoes and landing ripples are visual effects only.
+When launched from Pingit, the hub supplies pinmon's appearance and a list of
+language routes. Pick one, land on successively higher islands and match each
+language to collect a postcard. Echoes and landing ripples are visual effects only.
 Standalone play retains the original sprite and local record.
