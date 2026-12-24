@@ -17,6 +17,7 @@ function change(next){
   touches.clear()
   mode=next
   $('#route').hidden=!routes||!['over','ready'].includes(next)
+  $('#spark').hidden=!sparks||!['over','ready'].includes(next)
   if(next==='over'){
     best=Math.max(best,score())
     try{localStorage[bestKey]=best}catch{}
@@ -33,6 +34,39 @@ function start(){
   $('#start').blur()
 }
 $('#start').onclick=start
+// Pingit counts Sparks and levels. A Spark climb gives levels and a golden
+// trail. It never helps the score.
+let sparks=null, takeSpark=null, taking=false
+if(window.pingitProfile)window.setSparks=(view,take)=>{
+  sparks=view
+  takeSpark=take
+  $('#spark').hidden=!['ready','over'].includes(mode)
+  const left=view.balance+view.free, focused=document.activeElement===$('#spark')
+  $('#spark').textContent=left?'✦ Spark climb · '+left+' left':'✦ No Sparks left'
+  $('#spark').disabled=!left
+  if(focused&&!left)$('#start').focus()
+}
+$('#spark').onclick=async()=>{
+  if(taking)return
+  taking=true
+  const from=mode
+  $('#message').textContent='Lighting a Spark…'
+  try{
+    const result=await takeSpark()
+    if(!result)$('#message').textContent='No Sparks left for now.'
+    else{
+      // The player may have started a climb while waiting.
+      if(mode===from){
+        if(from==='over')resetClimb()
+        start()
+      }
+      golden=true
+      notice=result.gained?'LEVEL '+result.level+'!':'SPARK CLIMB'
+      until=clock+1.6
+    }
+  }catch{$('#message').textContent='Could not reach Pingit. No Spark is lost.'}
+  finally{taking=false}
+}
 $('#pause').onclick=()=>change('paused')
 function activate(i){
   if(mode==='play' && use(state,i)){
@@ -57,7 +91,7 @@ addEventListener('keydown',e=>{
     keys.add(k)
   }
   if(e.repeat)return
-  if(k==='Space' && e.target!==$('#route')){
+  if(k==='Space' && ![$('#route'),$('#spark')].includes(e.target)){
     e.preventDefault()
     if(mode!=='play')start()
   }
@@ -167,6 +201,13 @@ if(window.pingitProfile)window.setPinmon=appearance=>{
 function player(x,y){
   if(state.flight||state.dash||state.v>650){
     for(let i=0;i<9;i++)rect(x-9+i%3*7,y+i*6,5,7,palette[i%7])
+  }else if(golden){
+    for(let i=0;i<6;i++){
+      const age=(clock*1.6+i/6)%1
+      ctx.globalAlpha=1-age
+      rect(x-12+(i*37)%25,y+age*46,4,4,i%2?'#ffdf63':'#fff6c9')
+    }
+    ctx.globalAlpha=1
   }
   ctx.save()
   ctx.translate(Math.round(x),Math.round(y))
@@ -235,7 +276,7 @@ function readPad(now){
     return
   }
   // Paused, ready and finished screens list actions down, puzzles across.
-  const choices=[...document.querySelectorAll(mode==='stop'?'#answers button':'#start,#route')].filter(b=>!b.hidden)
+  const choices=[...document.querySelectorAll(mode==='stop'?'#answers button':'#start,#spark,#route')].filter(b=>!b.hidden&&!b.disabled)
   const at=choices.indexOf(document.activeElement)
   if(press.start&&mode==='paused')start()
   else if(press.a)(choices[at]??choices[0])?.click()
@@ -261,7 +302,7 @@ function frame(time){
 requestAnimationFrame(frame)
 
 // The route observes completed physics steps. Its puzzles stop the simulation.
-let routes,award,trip,closePicker,echo=0,ripple=0,landing
+let routes,award,trip,closePicker,echo=0,ripple=0,landing,golden=false
 const trail=[]
 if(window.pingitProfile)window.setRoutes=(available,save)=>{
   routes=available
@@ -271,6 +312,7 @@ if(window.pingitProfile)window.setRoutes=(available,save)=>{
 function resetClimb(){
   state=createGame()
   until=0
+  golden=false
   trip=null
   landing=null
   trail.length=0
