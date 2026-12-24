@@ -48,3 +48,8 @@ article{width:min(100%,460px,max(265px,calc((100svh - 164px)*.6667)))}
 kbd{font:inherit;color:#ffdf63}
 .pad p.pad-hint{margin-top:12px}
 .pad button:focus{outline:3px solid #ffdf63;outline-offset:2px}
+#stop.picking #answers{flex-direction:column;align-items:stretch}
+#stop.picking #answers button{text-align:left;padding:10px 14px}
+#stop.picking #answers button:last-child{text-align:center;color:#eeeaff;background:transparent}
+#answers button span{float:right;color:#ffdc95}
+#answers button small{color:#b5c8f8;font-weight:normal;letter-spacing:0!important}
